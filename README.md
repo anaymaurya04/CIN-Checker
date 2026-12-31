@@ -1,55 +1,212 @@
 # CIN & LLPIN Checker
 
-A client-side batch checker for Indian Corporate Identification Numbers (CIN) and Limited Liability Partnership Identification Numbers (LLPIN), built for the FileSure take-home assignment.
+A browser-based batch validator and decoder for Indian Corporate Identification Numbers (CINs) and Limited Liability Partnership Identification Numbers (LLPINs). Built for the FileSure take-home assignment.
 
-The validation engine is pure TypeScript and stays independent of the React/Vite interface. Everything runs in the browser; there is no backend or MCA registry lookup.
+**[Open the live application →](https://cin-checker-phi.vercel.app/)**
 
-## Commands
+React · TypeScript · Vite · Vitest · Vercel
+
+## Overview
+
+Designed for chartered accountants, lawyers and business owners who need to check multiple identifiers quickly. Paste one identifier per line to receive a structured explanation of its format, decoded information and any validation errors.
+
+The application performs **structural validation**, not official registry verification. A valid format does not establish that an entity exists, is active or has a particular legal status today.
+
+### Features
+
+- Mixed CIN and LLPIN batch validation with field-specific error messages.
+- Decoded listing status, state, incorporation year, company type, industry code and registration number for valid CINs.
+- Strict LLPIN format checking with helpful correction suggestions.
+- Duplicate detection without removing or reordering input entries.
+- Valid/invalid result filters, summary counts and pagination (25 entries per page).
+- Example data, empty-input feedback and stale-result protection.
+- Responsive result tables on desktop and stacked cards on smaller screens.
+- Client-side processing: identifiers are not submitted to a backend or external registry.
+
+## Getting started
+
+**Prerequisites:** Node.js and npm compatible with the project's Vite version.
+
+From the project directory:
 
 ```bash
 npm install
-npm run dev       # start the Vite development server
-npm run build     # typecheck and build the production bundle into dist/
-npm run preview   # preview the production build
-npm test          # run all Vitest suites once
-npm run test:watch
-npm run typecheck
+npm run dev
 ```
 
-## Layout
+Open the local URL printed by Vite.
 
-| File | Responsibility |
+| Command | Purpose |
 | --- | --- |
-| `src/App.tsx` | App state and actions: check, clear, load example, edit invalidation, filter and page resets. |
-| `src/components/IdentifierForm.tsx` | Multiline input, live identifier count, actions and inline validation message. |
-| `src/components/ResultsPanel.tsx` | Totals, filters, desktop table, mobile cards, empty states and pagination. |
-| `src/components/ResultDetails.tsx` | Identifier, type/status badges, decoded fields and structured errors. |
-| `src/components/Pagination.tsx` | Page controls and visible result range. |
-| `src/batch.ts` | Framework-free batch logic: line parsing, duplicate handling, validation loop, filtering and 25-row pagination. |
-| `src/resultFields.ts` | Maps every decoded engine detail field to a labelled UI field. |
-| `src/styles.css` | Responsive light-theme design, typography and focus states. |
-| `src/validation/normalize.ts` | `normalizeInput`: trim surrounding whitespace and uppercase, preserving internal characters. Also finds unsupported characters. |
-| `src/validation/reference-data.ts` | CIN/LLPIN lengths, CIN prefixes, company types, state/registrar codes, lookup helpers. |
-| `src/validation/cin.ts` | `validateCin`: parses and validates the 6 CIN segments. |
-| `src/validation/llpin.ts` | `validateLlpin`: validates the `AAA-1234` format and its segments. |
-| `src/validation/check.ts` | `checkIdentifier`: detects CIN vs LLPIN shape, or uses an explicit type, and returns the shared result shape. |
-| `src/validation/types.ts` | Shared `ValidationError` and `ValidationResult` types. |
-| `src/validation/index.ts` | Public exports. |
-| `src/**/*.test.ts` | Co-located tests: 116 for the validation engine, 19 for batch/result mapping (135 total). |
+| `npm run dev` | Start the development server |
+| `npm test` | Run the full automated test suite once |
+| `npm run test:watch` | Run tests in watch mode |
+| `npm run typecheck` | Check TypeScript types |
+| `npm run build` | Type-check and build the production bundle in `dist/` |
+| `npm run preview` | Serve the production bundle locally |
 
-## Frontend behaviour
+The deployed application is hosted on Vercel. It uses the Vite build command `npm run build` and output directory `dist`, without a separate backend.
 
-- **Input:** one CIN or LLPIN per line. Blank lines are ignored; every non-empty line is kept in input order. Identifier count updates as you type.
-- **Duplicates:** duplicates are kept, validated and flagged rather than removed. A line whose trimmed, uppercased form matches an earlier line is marked **Duplicate of #N**, where `N` is the 1-based position of its first occurrence among non-empty lines. Its original spelling is preserved, and the live input count and results header show how many duplicates were flagged. For example, `aab-1234` and `AAB-1234` are both checked, with the second flagged as a duplicate of #1.
-- **No stale results:** editing the textarea immediately clears the previous result set and resets filters and pagination. Results shown always belong to the exact input snapshot that was checked. If the textarea has identifiers but has not been checked since an edit, the results panel asks you to run a check.
-- **Actions:** **Check identifiers** validates the current input. **Clear** empties everything and returns focus to the textarea. **Load example** fills the textarea with a mixed valid/invalid sample and checks it immediately. Checking empty input shows an inline message and leaves results empty.
-- **Results:** each row/card shows the normalized identifier, entered value when it differs, duplicate flag when applicable, type, status, all decoded engine fields and every structured error (`message`, `code` and `field`). Invalid or unrecognised entries show no decoded fields rather than partial data.
-- **Counts and filters:** totals cover every retained line in the checked batch, including flagged duplicates; duplicate flags do not change a row's validation status. **All**, **Valid** and **Invalid** filters apply to the full result set; switching filters resets to page 1. If a filter has no matches, an empty state explains why with a way back to all results.
-- **Pagination:** 25 results per page, applied after filtering. Large batches are validated in one pass and only the current page is rendered. Flagged duplicates are paginated like any other row.
-- **Responsive layout:** a five-column table on screens 1024px and wider; stacked result cards below that width.
-- **Disclaimer:** shown inline after the input actions and expanded in the page footer. Validation is structural only and does not confirm MCA registration or company status.
+## Try it
 
-## Validation engine API
+Paste the following mixed batch into the input field:
+
+```text
+L17110MH1973PLC019786
+U77309PN2023OPC225671
+U74999TZ2022PTC039290
+U74999RJ1857PLC000649
+AAA-1234
+aaa-1234
+AAA1234
+L17110ZZ1973PLC019786
+```
+
+Expected: six structurally valid entries (one flagged as a duplicate) and two invalid entries.
+
+| Example | Expected interpretation |
+| --- | --- |
+| `L17110MH1973PLC019786` | Listed public limited company, Maharashtra, 1973 |
+| `U77309PN2023OPC225671` | Unlisted one person company, Maharashtra, 2023 |
+| `U74999TZ2022PTC039290` | Unlisted private limited company, Tamil Nadu, 2022 |
+| `U74999RJ1857PLC000649` | Historical CIN; year 1857 |
+| `AAA-1234` | Structurally valid LLPIN |
+| `aaa-1234` | Valid after normalization; duplicate of the previous LLPIN |
+| `AAA1234` | Missing mandatory hyphen |
+| `L17110ZZ1973PLC019786` | Unrecognized state/registrar code |
+
+## Architecture
+
+The application has three distinct layers: a pure validation engine, framework-independent batch processing and a React presentation layer.
+
+```mermaid
+flowchart TD
+    A[Multiline input] --> B[Batch processing]
+    B --> C[Identifier normalization and detection]
+    C --> D[CIN validator]
+    C --> E[LLPIN validator]
+    C --> F[Unrecognized identifier]
+    R[Reference data] --> D
+    D --> G[Structured validation results]
+    E --> G
+    F --> G
+    G --> H[Counts, filters and pagination]
+    H --> I[React results table or cards]
+```
+
+### Why this approach?
+
+- **Client-side architecture:** this task requires deterministic string validation and static reference data, not network requests or persistence. A backend would introduce avoidable complexity and latency.
+- **Pure TypeScript validation:** domain rules can be tested and changed independently of the user interface.
+- **Centralized reference data:** new company types and registrar codes can be added in one place.
+- **Structured errors:** stable error codes, fields and readable messages make failures actionable without coupling the engine to UI text rendering.
+- **Batch processing:** every non-empty input is checked in one pass; only the currently selected page of results is rendered.
+
+### Project structure
+
+```text
+src/
+├── App.tsx                 # Application state and user actions
+├── batch.ts                # Parse, validate, flag duplicates, filter and paginate
+├── resultFields.ts         # Map decoded data to labelled display fields
+├── styles.css              # Responsive layout and styling
+├── components/
+│   ├── IdentifierForm.tsx  # Input, count and actions
+│   ├── ResultsPanel.tsx    # Summary, filters, table/cards and empty states
+│   ├── ResultDetails.tsx   # Decoded values and detailed errors
+│   └── Pagination.tsx
+└── validation/
+    ├── normalize.ts
+    ├── reference-data.ts
+    ├── cin.ts
+    ├── llpin.ts
+    ├── check.ts
+    ├── types.ts
+    └── index.ts
+```
+
+Tests are co-located with their corresponding modules as `*.test.ts` files.
+
+## Identifier research and validation rules
+
+### CIN
+
+A CIN contains 21 characters divided into six segments:
+
+```text
+ L | 17110 | MH | 1973 | PLC | 019786
+ 1     5      2     4     3      6
+```
+
+| Positions | Field | Application rule |
+| --- | --- | --- |
+| 1 | Listing status | `L` = listed; `U` = unlisted |
+| 2–6 | Industry code | Exactly five digits; no NIC table lookup |
+| 7–8 | State/registrar code | Recognized two-letter code in the reference table |
+| 9–12 | Incorporation year | Four digits; application range 1850 to the current year |
+| 13–15 | Company type | Recognized three-letter type code |
+| 16–21 | Registration number | Exactly six digits; leading zeros retained |
+
+Supported company type codes:
+
+| Code | Classification |
+| --- | --- |
+| PLC | Public limited company |
+| PTC | Private limited company |
+| OPC | One person company |
+| GOI | Central government company |
+| SGC | State government company |
+| NPL | Not-for-profit company |
+| FTC | Foreign-related private limited company |
+| FLC | Foreign-related public limited company |
+| ULL | Public unlimited liability company |
+| ULT | Private unlimited liability company |
+| GAP | Public guarantee/association company |
+| GAT | Private guarantee/association company |
+
+These are descriptive classifications; the implementation's labels for several less common codes are provisional rather than certified official expansions.
+
+The 39-entry state/registrar reference table includes `PN` (Maharashtra) and `TZ` (Tamil Nadu). These are examples where a list of ordinary state abbreviations alone would incorrectly reject identifiers.
+
+### LLPIN
+
+```text
+ AAA - 1234
+```
+
+| Positions | Field | Rule |
+| --- | --- | --- |
+| 1–3 | Series | Three letters A–Z |
+| 4 | Separator | One mandatory hyphen |
+| 5–8 | Serial number | Four digits |
+
+An LLPIN identifies a limited liability partnership, but does not encode the state, incorporation year or company listing status. These values must not be inferred from its characters.
+
+### Reference sources
+
+The following references support the format research and illustrate real-world cases considered by the implementation. Registry examples are evidence for specific codes, not exhaustive validation tables.
+
+| Reference | Relevance |
+| --- | --- |
+| [Ministry of Statistics and Programme Implementation — Annual Survey of Industries, Instruction Manual, §3.3.3](https://des.delhi.gov.in/sites/default/files/DES/generic_multiple_files/asi_instruction_manual_1.pdf#page=24) | Six CIN segments and ownership classifications, including uncommon codes |
+| [MCA Corporate Data Management — Metadata dictionary](https://www.mcacdm.nic.in/docs/metadata.pdf) | CIN structure and registered-state interpretation |
+| [MCA — List of companies/LLPs registered up to 1980](https://www.mca.gov.in/Ministry/pdf/llpreg_1980.pdf#page=1) | Historical CIN example from 1857; avoids an arbitrary modern-year cutoff |
+| [MCA — Published STK-7 notice](https://www.mca.gov.in/Ministry/pdf/STK7Notice_08112019.pdf#page=70) | Examples of the `OPC` company type |
+| [FileSure — Medilase Tech Solutions](https://www.filesure.in/company/medilase-tech-solutions-opc-private-limited/U77309PN2023OPC225671) | `PN` registrar code and OPC example |
+| [FileSure — Zulutech Sevaigal](https://www.filesure.in/company/zulutech-sevaigal-private-limited/U74999TZ2022PTC039290) | `TZ` registrar code example |
+| [CS Pratik K Shah — CIN format and state codes](https://learn.cspratik.com/docs/other-resources/state-codes-cin-format/) | Secondary reference for LLPIN syntax and the absence of embedded CIN-style fields |
+| [MCA — Find LLPIN](https://www.mca.gov.in/content/mca/global/en/mca/fo-llp-services/find-llpin.html) | Official LLP registry lookup, outside this application's structural-validation scope |
+
+### Normalization and error reporting
+
+- Leading and trailing whitespace is trimmed; letters are uppercased.
+- Internal spaces, separators and punctuation are not silently removed or repaired.
+- CINs with unexpected characters or incorrect length return shape errors before segment-level checks.
+- LLPINs must contain a correctly positioned hyphen. Missing, misplaced or repeated hyphens receive specific messages. A seven-character hyphenless candidate can also be checked for invalid series/serial segments.
+- Once the required shape is available, independent segment errors are collected rather than stopping at the first failure.
+- Registration and serial numbers remain strings to retain leading zeros.
+
+## Engine API
 
 ```ts
 import {
@@ -59,19 +216,17 @@ import {
   validateLlpin,
 } from './validation';
 
-checkIdentifier('L17110MH1973PLC019786'); // auto-detects CIN
-checkIdentifier('AAB1234'); // auto-detects LLPIN and reports the missing hyphen
-checkIdentifier('AAB-1234', { type: 'LLPIN' }); // optional explicit type
+checkIdentifier('L17110MH1973PLC019786');
+checkIdentifier('AAA1234'); // Missing hyphen
+checkIdentifier('AAB-1234', { type: 'LLPIN' });
 validateCin('U77309PN2023OPC225671', { currentYear: 2026 });
 validateLlpin('AAB-1234');
-normalizeInput(' aab-1234 '); // { raw: ' aab-1234 ', normalized: 'AAB-1234' }
+normalizeInput(' aab-1234 ');
 ```
 
-### Result shape
+Each check returns `kind` (`CIN`, `LLPIN` or `UNKNOWN`), the raw and normalized input, a boolean `valid`, structured `errors` and decoded `details` when valid.
 
-Every check returns one of three kinds: `CIN`, `LLPIN` or `UNKNOWN`.
-
-A valid result carries decoded `details`:
+Example successful result:
 
 ```json
 {
@@ -93,127 +248,83 @@ A valid result carries decoded `details`:
 }
 ```
 
-An invalid result has `valid: false`, `details: null` and one or more errors:
+An invalid result has `valid: false`, `details: null` and error objects containing `code`, `field` and `message`. A valid LLPIN contains `series`, `serialNumber` and `formatted` in its details.
 
-```json
-{
-  "kind": "CIN",
-  "raw": "L17110ZZ1973PLC01978A",
-  "normalized": "L17110ZZ1973PLC01978A",
-  "valid": false,
-  "errors": [
-    {
-      "code": "CIN_INVALID_STATE_CODE",
-      "field": "stateCode",
-      "message": "State code \"ZZ\" (characters 7-8) is not a recognised MCA state code."
-    },
-    {
-      "code": "CIN_INVALID_REGISTRATION_NUMBER",
-      "field": "registrationNumber",
-      "message": "Registration number (characters 16-21) must be 6 digits; got \"01978A\"."
-    }
-  ],
-  "details": null
-}
-```
+### Identifier detection
 
-For a valid LLPIN, `details` is `{ series, serialNumber, formatted }`, e.g. `{ "series": "AAB", "serialNumber": "1234", "formatted": "AAB-1234" }`.
+Detection uses shape heuristics rather than length alone. Punctuation may be ignored for classification, but is preserved when the actual validator runs.
 
-`normalized` is the input with only surrounding whitespace trimmed and letters uppercased. Internal characters are preserved so malformed separators can be reported. For a valid LLPIN, `normalized` and `details.formatted` are both the canonical `AAA-1234` form.
+- CIN candidates include values with at least 21 alphanumeric characters or starting with a letter followed by five digits.
+- LLPIN candidates include three letters followed by digits, seven-character mixed alphanumeric values, and hyphenated candidates with a hyphen after the first three characters.
+- Other values return `UNKNOWN` with an actionable unrecognized-identifier error (or an empty-input error).
+- The programmatic API accepts an explicit `type` to bypass auto-detection.
 
-## Rules
+This heuristic is intentionally limited; it cannot reliably identify every heavily malformed or ambiguous identifier.
 
-### Normalization (applies to both)
+### Error codes
 
-- Trim leading and trailing whitespace and uppercase letters.
-- Do **not** remove internal spaces, hyphens or other characters. Each validator allows only its own character set and reports everything else.
-- Any unexpected character is reported once each with `INVALID_CHARACTERS`.
+| Area | Codes |
+| --- | --- |
+| Shared | `EMPTY_INPUT`, `INVALID_CHARACTERS`, `UNRECOGNISED_IDENTIFIER` |
+| CIN shape | `CIN_INVALID_LENGTH`, `CIN_INVALID_PREFIX` |
+| CIN fields | `CIN_INVALID_INDUSTRY_CODE`, `CIN_INVALID_STATE_CODE`, `CIN_INVALID_INCORPORATION_YEAR`, `CIN_INCORPORATION_YEAR_OUT_OF_RANGE`, `CIN_INVALID_COMPANY_TYPE`, `CIN_INVALID_REGISTRATION_NUMBER` |
+| LLPIN | `LLPIN_INVALID_LENGTH`, `LLPIN_INVALID_SERIES`, `LLPIN_MISSING_HYPHEN`, `LLPIN_INVALID_HYPHEN`, `LLPIN_INVALID_SERIAL_NUMBER` |
 
-### CIN
+## User experience and batch behaviour
 
-A CIN must be exactly 21 characters with no internal separators.
+- Blank lines are ignored. Every non-empty line is retained in its original order.
+- Duplicate detection compares trimmed, uppercased values. A repeated entry is flagged with the 1-based position of its first occurrence among non-empty lines; it is still validated and counted.
+- Editing input clears old results and resets pagination/filters, preventing stale results from being mistaken for checks on the current input.
+- **Check identifiers** processes the current input, **Clear** resets the interface and returns focus to the textarea, and **Load example** fills and checks a mixed sample.
+- Filters apply to the full batch before pagination. Counts include retained duplicates.
+- Valid entries show all decoded fields; invalid and unrecognized entries show the original identifier and structured error messages, rather than misleading partial details.
+- Desktop screens at least 1024px wide use a results table; smaller screens use stacked cards.
 
-| Segment | Characters | Rule | Error code(s) |
-| --- | --- | --- | --- |
-| Prefix | 1 | `L` (listed) or `U` (unlisted) | `CIN_INVALID_PREFIX` |
-| Industry code | 2-6 | 5 digits | `CIN_INVALID_INDUSTRY_CODE` |
-| State/registrar code | 7-8 | One of `MCA_STATE_CODES` | `CIN_INVALID_STATE_CODE` |
-| Incorporation year | 9-12 | 4 digits, `1850` to `currentYear` (project bounds) | `CIN_INVALID_INCORPORATION_YEAR`, `CIN_INCORPORATION_YEAR_OUT_OF_RANGE` |
-| Company type | 13-15 | One of `CIN_COMPANY_TYPES` | `CIN_INVALID_COMPANY_TYPE` |
-| Registration number | 16-21 | 6 digits; `000000` is accepted structurally | `CIN_INVALID_REGISTRATION_NUMBER` |
+## Testing and verification
 
-Accepted company type codes:
+The latest reported test suite contains **135 passing tests**: 116 validation-engine tests and 19 batch/result-mapping tests.
 
-`FLC`, `FTC`, `GAP`, `GAT`, `GOI`, `NPL`, `OPC`, `PLC`, `PTC`, `SGC`, `ULL`, `ULT`.
+| Check | Latest reported result |
+| --- | --- |
+| `npm test` | 135 passing tests |
+| `npm run typecheck` | Clean |
+| `npm run build` | Successful production build |
 
-`FLC`, `GAP`, `GAT`, `ULL` and `ULT` were added for this project. Their display labels in `CIN_COMPANY_TYPES` are provisional descriptions, not confirmed official full names. `FTC`, `GOI`, `NPL`, `OPC`, `PLC`, `PTC` and `SGC` remain from the original reference list.
+The tests cover CIN/LLPIN segment validation, normalization, incorrect separators, unknown codes, historical/future years, uncommon company types, registrar codes, malformed identifier detection, duplicate preservation, batch counts, result mapping, filtering and pagination.
 
-The state/registrar table includes the conventional state and union-territory codes plus registrar-specific codes from the FileSure examples:
+Manual checks covered desktop/mobile layouts, empty input, sample loading, stale-result clearing, mixed identifiers, filtering and pagination.
 
-- `PN` -> Maharashtra (`U77309PN2023OPC225671`)
-- `TZ` -> Tamil Nadu (`U74999TZ2022PTC039290`)
+## Engineering decisions and AI collaboration
 
-### LLPIN
+The project was developed incrementally using AI-assisted coding: validation engine first, regression tests second, then the React interface and a final user-facing review.
 
-An LLPIN must be exactly 8 characters in the format `AAA-1234`. Lowercase letters and whitespace around the whole value are accepted. Internal spaces are not accepted.
+Three important corrections during development were:
 
-| Segment | Characters | Rule | Error code(s) |
-| --- | --- | --- | --- |
-| Series | 1-3 | 3 letters `A-Z` | `LLPIN_INVALID_SERIES` |
-| Hyphen | 4 | Required `-` | `LLPIN_MISSING_HYPHEN`, `LLPIN_INVALID_HYPHEN` |
-| Serial number | 5-8 | 4 digits; `0000` is accepted structurally | `LLPIN_INVALID_SERIAL_NUMBER` |
-
-- `AAB1234` is rejected with `LLPIN_MISSING_HYPHEN` and the corrected form `"AAB-1234"` in the message.
-- A misplaced or repeated hyphen (for example `AA-B1234`, `AAB--1234`) is rejected with `LLPIN_INVALID_HYPHEN`.
-- A hyphenated value of the wrong total length (for example `AAB-123` or `AAB-12345`) is rejected with `LLPIN_INVALID_LENGTH`.
-- Any character outside `A-Z`, `0-9` and `-` (including internal spaces) is rejected with `INVALID_CHARACTERS`.
-
-### Error order and early stops
-
-1. Empty after trimming -> `EMPTY_INPUT` (field `input`); validation stops.
-2. CIN: report `INVALID_CHARACTERS` and/or `CIN_INVALID_LENGTH`; if either is reported, validation stops.
-3. LLPIN: an unsupported character stops validation with `INVALID_CHARACTERS`. Next, hyphen placement and total length are checked:
-   - No hyphen: report `LLPIN_MISSING_HYPHEN`. If the input has 7 characters, validation continues to segment checks as though the hyphen were restored (so `AAB12B4` reports both the missing hyphen and the invalid serial number). Otherwise `LLPIN_INVALID_LENGTH` is also reported and validation stops.
-   - Hyphen present: a misplaced or repeated hyphen reports `LLPIN_INVALID_HYPHEN`; a wrong total length reports `LLPIN_INVALID_LENGTH`. Validation stops after these format errors.
-4. Once the input has the required shape, every segment is checked and every failing segment is reported, left to right.
-
-### Auto-detection in `checkIdentifier`
-
-Auto-detection chooses which validator explains the input. It ignores punctuation only to recognise the shape; the validator always receives the normalized input with its separators intact.
-
-- Empty after trimming -> `kind: 'UNKNOWN'` with `EMPTY_INPUT`.
-- **CIN-shaped**: after ignoring non-alphanumeric characters, the value has at least 21 letters/digits, or begins with any letter followed by five digits. Examples: `L17110MH1973PLC019786`, `F17110MH1973PLC019786` (gets `CIN_INVALID_PREFIX`), `L17110-MH-1973-PLC-019786` (gets separator errors), `L17110`, `U12345`, `L17110MH`.
-- **LLPIN-shaped**: after ignoring non-alphanumeric characters, the value is three letters followed only by digits; or exactly seven letters/digits containing at least one letter and one digit; or has a hyphen after the first three characters and contains both letters and digits. Examples: `AAB-1234`, `LAA-1234`, `LAA1234`, `AAB1234`, `AAB-123`, `AAB-1234567`, `AAB-12B4`.
-- **Otherwise**: `kind: 'UNKNOWN'` with `UNRECOGNISED_IDENTIFIER`, for example `HELLO`, `1234567` or `not-an-id`.
-- Pass `{ type: 'CIN' }` or `{ type: 'LLPIN' }` to bypass auto-detection completely. This is the escape hatch for very damaged or ambiguous values.
-
-This is a deliberately small shape heuristic, not a claim to understand every typo. If auto-detection returns `UNKNOWN`, the user can still select the identifier type explicitly.
-
-## Decisions and limitations
-
-### Confirmed for this project
-
-- CIN prefixes are restricted to `L` and `U`. `F` is rejected with `CIN_INVALID_PREFIX`; foreign company registration numbers are a separate category and out of scope.
-- Industry codes are validated as five-digit strings only. There is no NIC code lookup.
-- LLPINs must follow `AAA-1234`; the hyphen is required.
-- `PN` decodes as Maharashtra and `TZ` as Tamil Nadu, matching the FileSure examples.
-- Company type codes `FLC`, `ULL`, `ULT`, `GAP` and `GAT` are accepted alongside the original seven codes.
-
-### Project decisions and unverified assumptions
-
-These are choices made by this engine, not claims about official MCA requirements.
-
-| Area | Decision here | Limitation / to verify |
+| Initial implementation decision | Final decision | Reason |
 | --- | --- | --- |
-| Incorporation year | Lower bound `1850`; upper bound `currentYear` (overridable in tests). | `1850` is an application heuristic, not a verified MCA cutoff. `0000` is rejected only because it falls below that bound. |
-| All-zero numbers | CIN registration `000000` and LLPIN serial `0000` are accepted structurally. | The engine does not claim MCA issues or accepts all-zero numbers; confirm registry rules before treating this as official. |
-| Company type names | New codes `FLC`, `GAP`, `GAT`, `ULL`, `ULT` have provisional display labels. | Confirm the official code list and full names; labels are presentation data and are isolated in `reference-data.ts`. |
-| State/registrar codes | `MCA_STATE_CODES` has 39 entries: conventional codes plus `PN` and `TZ`. | The table is not claimed to be exhaustive; confirm any other registrar-specific codes. |
-| Auto-detection | Shape-based heuristic using letters, digits, length and hyphen position. | Ambiguous or severely damaged input can be `UNRECOGNISED_IDENTIFIER`; use `{ type }` to force a validator. |
-| Existence checks | None. Validation is structural/decoded only. | No MCA registry lookup, company-status check or checksum step is implemented. |
+| Strip internal whitespace and hyphens | Preserve internal characters and reject incorrect separators | Silently repairing an identifier may hide the actual input error |
+| Infer LLPIN solely from short input length | Use a shape-based detection heuristic | Short malformed CINs deserve relevant diagnostic messages |
+| Remove normalized duplicate entries | Preserve and flag duplicates | Users can reconcile every non-empty result with the original batch |
 
-## Not included
+AI-generated changes were reviewed against requirements, test cases and examples; the validation layer remained independent when the UI was introduced.
 
-- NIC industry-code lookup, MCA registry lookup, company-name resolution or foreign-company identifiers.
-- Persistence, backend calls, uploads or any runtime network access.
-- Exporting results to CSV or PDF.
+Original AI conversation transcripts for the assignment belong in the [`ai-chats/`](./ai-chats/) directory.
+
+## Limitations and trade-offs
+
+| Area | Scope and limitation |
+| --- | --- |
+| Structural validity | No live MCA lookup, legal status verification, company-name resolution or assertion that an identifier was issued |
+| Incorporation year | 1850–current year is an application rule. The lower bound is not an officially verified MCA cutoff |
+| All-zero numeric segments | `000000` and `0000` are accepted structurally; actual issuance is not established |
+| Reference coverage | 39 state/registrar codes and 12 company type codes are supported, but exhaustive coverage of historical or newly introduced codes is not claimed |
+| Company type labels | Several less common codes use provisional descriptive labels |
+| Industry codes | Five-digit shape validation only; no NIC code or industry-name lookup |
+| Identifier detection | Heuristic; heavily malformed values may remain unrecognized, and an explicit type override is available in the engine API |
+| Other identifiers | Foreign company identifiers and foreign LLP identifiers are outside the scope |
+
+There is no authentication, database, persistent storage, document upload, CSV/PDF export or registry integration. These were not needed to satisfy the assignment's core requirements.
+
+---
+
+Built for the FileSure take-home assignment by Anay Maurya.
